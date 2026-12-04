@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cFFB8D8FFOpulent Moon UI|r
+## Notes: Pure moonstone silver, midnight indigo, and starlight fantasy UI inspired by Opulent Casting Bars (Moon).
+## Author: Custom
+## Version: 4.0
+## SavedVariables: OpulentMoonDB
+## OptionalDeps: Bagnon, Bartender4, totalRP3, WIM, Questie, LevelCompass
+
+OpulentMoonUI.lua
+OpulentMoonUI_Panels.lua
