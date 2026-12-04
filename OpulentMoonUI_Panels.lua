@@ -961,6 +961,54 @@ local function StyleAllPanels()
         end
     end
 
+    local function LockWhiteLunarFont(fs, size, flags)
+        if not fs or not fs.SetTextColor then return end
+        local activeFont = OM.GetActiveFont()
+        local _, curSize, curFlags = fs:GetFont()
+        fs.moonWhiteSize = size or curSize or 12
+        fs.moonWhiteFlags = (flags ~= nil) and flags or (curFlags or "")
+        if not fs.moonSettingWhite then
+            fs.moonSettingWhite = true
+            pcall(fs.SetFont, fs, activeFont, fs.moonWhiteSize, fs.moonWhiteFlags)
+            fs:SetTextColor(1, 1, 1)
+            if fs.SetShadowOffset then
+                fs:SetShadowOffset(1, -1)
+                fs:SetShadowColor(0, 0, 0, 0.9)
+            end
+            fs.moonSettingWhite = nil
+        end
+        if not fs.moonWhiteHooked then
+            fs.moonWhiteHooked = true
+            hooksecurefunc(fs, "SetTextColor", function(self, r, g, b)
+                if self.moonSettingWhite then return end
+                if r ~= 1 or g ~= 1 or b ~= 1 then
+                    self.moonSettingWhite = true
+                    self:SetTextColor(1, 1, 1)
+                    self.moonSettingWhite = nil
+                end
+            end)
+            if fs.SetVertexColor then
+                hooksecurefunc(fs, "SetVertexColor", function(self, r, g, b)
+                    if self.moonSettingWhite then return end
+                    if r ~= 1 or g ~= 1 or b ~= 1 then
+                        self.moonSettingWhite = true
+                        self:SetTextColor(1, 1, 1)
+                        self.moonSettingWhite = nil
+                    end
+                end)
+            end
+            if fs.SetFontObject then
+                hooksecurefunc(fs, "SetFontObject", function(self)
+                    if self.moonSettingWhite then return end
+                    self.moonSettingWhite = true
+                    pcall(self.SetFont, self, OM.GetActiveFont(), self.moonWhiteSize or 12, self.moonWhiteFlags or "")
+                    self:SetTextColor(1, 1, 1)
+                    self.moonSettingWhite = nil
+                end)
+            end
+        end
+    end
+
     local function StyleMapQuestLog()
         if QuestMapFrame then
             HookAndSkinPanel(QuestMapFrame, 0.94, false)
@@ -1029,29 +1077,27 @@ local function StyleAllPanels()
             end
         end
 
-        if QuestInfoTitleHeader then OM.StyleLunarHeader(QuestInfoTitleHeader, 15, false) end
-        if QuestInfoObjectivesHeader then
-            OM.StyleLunarHeader(QuestInfoObjectivesHeader, 13, false)
-            QuestInfoObjectivesHeader:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
+        if QuestInfoTitleHeader then LockWhiteLunarFont(QuestInfoTitleHeader, 15, "OUTLINE") end
+        if QuestInfoObjectivesHeader then LockWhiteLunarFont(QuestInfoObjectivesHeader, 13, "OUTLINE") end
+        if QuestInfoDescriptionHeader then LockWhiteLunarFont(QuestInfoDescriptionHeader, 13, "OUTLINE") end
+        if QuestInfoRewardsFrame then
+            if QuestInfoRewardsFrame.Header then LockWhiteLunarFont(QuestInfoRewardsFrame.Header, 13, "OUTLINE") end
+            if QuestInfoRewardsFrame.ItemChooseText then LockWhiteLunarFont(QuestInfoRewardsFrame.ItemChooseText, 12, "") end
+            if QuestInfoRewardsFrame.ItemReceiveText then LockWhiteLunarFont(QuestInfoRewardsFrame.ItemReceiveText, 12, "") end
+            if QuestInfoRewardsFrame.PlayerTitleText then LockWhiteLunarFont(QuestInfoRewardsFrame.PlayerTitleText, 12, "") end
         end
-        if QuestInfoDescriptionHeader then
-            OM.StyleLunarHeader(QuestInfoDescriptionHeader, 13, false)
-            QuestInfoDescriptionHeader:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
-        end
-        if QuestInfoRewardsFrame and QuestInfoRewardsFrame.Header then
-            OM.StyleLunarHeader(QuestInfoRewardsFrame.Header, 13, false)
-            QuestInfoRewardsFrame.Header:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
-        end
-        if QuestInfoDescriptionText then OM.StyleLunarText(QuestInfoDescriptionText, nil, M.SILVER, "") end
-        if QuestInfoObjectivesText then OM.StyleLunarText(QuestInfoObjectivesText, nil, M.SILVER, "") end
-        if QuestInfoRewardText then OM.StyleLunarText(QuestInfoRewardText, nil, M.SILVER, "") end
-        if QuestInfoGroupSize then OM.StyleLunarText(QuestInfoGroupSize, nil, M.SILVER, "") end
-        if QuestInfoQuestType then OM.StyleLunarText(QuestInfoQuestType, nil, M.SILVER, "") end
-        if QuestInfoSpecialObjectivesText then OM.StyleLunarText(QuestInfoSpecialObjectivesText, nil, M.SILVER, "") end
-        if QuestInfoRequiredMoneyText then OM.StyleLunarText(QuestInfoRequiredMoneyText, nil, M.SILVER, "") end
+        if QuestInfoXPFrame and QuestInfoXPFrame.ReceiveText then LockWhiteLunarFont(QuestInfoXPFrame.ReceiveText, 12, "") end
+        if QuestInfoDescriptionText then LockWhiteLunarFont(QuestInfoDescriptionText, nil, "") end
+        if QuestInfoObjectivesText then LockWhiteLunarFont(QuestInfoObjectivesText, nil, "") end
+        if QuestInfoRewardText then LockWhiteLunarFont(QuestInfoRewardText, nil, "") end
+        if QuestInfoGroupSize then LockWhiteLunarFont(QuestInfoGroupSize, nil, "") end
+        if QuestInfoQuestType then LockWhiteLunarFont(QuestInfoQuestType, nil, "") end
+        if QuestInfoSpecialObjectivesText then LockWhiteLunarFont(QuestInfoSpecialObjectivesText, nil, "") end
+        if QuestInfoRequiredMoneyText then LockWhiteLunarFont(QuestInfoRequiredMoneyText, nil, "") end
+        if QuestInfoSpellObjectiveLearnLabel then LockWhiteLunarFont(QuestInfoSpellObjectiveLearnLabel, nil, "") end
         for i = 1, 20 do
             local obj = _G["QuestInfoObjective" .. i]
-            if obj then OM.StyleLunarText(obj, nil, M.SILVER, "") end
+            if obj then LockWhiteLunarFont(obj, nil, "") end
         end
     end
 
@@ -1066,6 +1112,180 @@ local function StyleAllPanels()
         OM.questInfoDisplayHooked = true
         hooksecurefunc("QuestInfo_Display", StyleMapQuestLog)
     end
+
+    local function tintParchmentBlue(frame)
+        if not frame then return end
+        if frame.NineSlice then
+            OM.TintAllTexturesRecursive(frame.NineSlice, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
+        end
+        for _, key in ipairs({ "Bg", "Background", "Material", "Parchment", "DetailBG", "TopLeft", "TopRight", "BottomLeft", "BottomRight", "MaterialTopLeft", "MaterialTopRight", "MaterialBottomLeft", "MaterialBottomRight" }) do
+            if frame[key] and frame[key].IsObjectType and frame[key]:IsObjectType("Texture") then
+                OM.DesaturateAndTint(frame[key], 0.52, 0.84, 1.0)
+            end
+        end
+        if frame.GetRegions then
+            for _, region in ipairs({ frame:GetRegions() }) do
+                if region:IsObjectType("Texture") then
+                    local tname = region:GetName() or ""
+                    if not string.find(tname, "Portrait") and not string.find(tname, "Icon") and not string.find(tname, "Thumb") then
+                        local layer = region:GetDrawLayer()
+                        local w, h = region:GetSize()
+                        if layer == "BACKGROUND" or layer == "BORDER" or (w and h and (w > 120 or h > 120)) or string.find(tname, "Material") or string.find(tname, "Bg") or string.find(tname, "Parchment") then
+                            OM.DesaturateAndTint(region, 0.52, 0.84, 1.0)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local function styleGossipOrQuestChild(child)
+        if not child then return end
+        local function walkChild(node, depth)
+            if not node or (depth and depth > 3) then return end
+            depth = (depth or 0) + 1
+            if node.GetRegions then
+                for _, region in ipairs({ node:GetRegions() }) do
+                    if region:IsObjectType("FontString") then
+                        local _, sz, fl = region:GetFont()
+                        local isHeader = (region == child.TitleText) or (sz and sz >= 14) or (fl and string.find(fl, "OUTLINE"))
+                        LockWhiteLunarFont(region, sz or (isHeader and 15 or 12), isHeader and "OUTLINE" or "")
+                    elseif region:IsObjectType("Texture") then
+                        local tname = region:GetName() or ""
+                        local w, h = region:GetSize()
+                        if region ~= child.Icon and not string.find(tname, "Icon") and w and h and w > 80 and h < 60 then
+                            OM.DesaturateAndTint(region, 0.52, 0.84, 1.0, 0.85)
+                        end
+                    end
+                end
+            end
+            if node.GetChildren then
+                for _, sub in ipairs({ node:GetChildren() }) do
+                    walkChild(sub, depth)
+                end
+            end
+        end
+        walkChild(child, 0)
+        if not child.moonGossipHooked then
+            child.moonGossipHooked = true
+            for _, fnName in ipairs({ "Init", "SetElementData", "Update", "Refresh" }) do
+                if type(child[fnName]) == "function" then
+                    hooksecurefunc(child, fnName, styleGossipOrQuestChild)
+                end
+            end
+        end
+    end
+
+    local function StyleGossipAndQuestFrames()
+        if GossipFrame then
+            HookAndSkinPanel(GossipFrame, 0.94, false)
+            for _, sub in ipairs({ GossipFrame, GossipFrame.Inset, GossipFrame.GreetingPanel, GossipFrame.GreetingPanel and GossipFrame.GreetingPanel.ScrollBox, GossipGreetingScrollFrame, GossipFrameGreetingPanel }) do
+                tintParchmentBlue(sub)
+            end
+            for _, fs in ipairs({ GossipFrameNpcNameText, GossipGreetingText }) do
+                if fs then LockWhiteLunarFont(fs, nil, "") end
+            end
+            for _, hdr in ipairs({ CurrentQuestsText, AvailableQuestsText }) do
+                if hdr then LockWhiteLunarFont(hdr, nil, "OUTLINE") end
+            end
+            for i = 1, 32 do
+                local btn = _G["GossipTitleButton" .. i]
+                if btn then
+                    local fs = (btn.GetFontString and btn:GetFontString()) or _G["GossipTitleButton" .. i .. "Text"]
+                    if fs then LockWhiteLunarFont(fs, nil, "") end
+                end
+            end
+            if GossipGreetingScrollChildFrame then
+                styleGossipOrQuestChild(GossipGreetingScrollChildFrame)
+            end
+            if GossipFrame.GreetingPanel then
+                local gp = GossipFrame.GreetingPanel
+                if gp.ScrollBox then
+                    if gp.ScrollBox.ForEachFrame then
+                        gp.ScrollBox:ForEachFrame(styleGossipOrQuestChild)
+                    end
+                    if gp.ScrollBox.ScrollTarget and gp.ScrollBox.ScrollTarget.GetChildren then
+                        for _, child in ipairs({ gp.ScrollBox.ScrollTarget:GetChildren() }) do
+                            styleGossipOrQuestChild(child)
+                        end
+                    end
+                    if not gp.ScrollBox.moonGossipHooked and gp.ScrollBox.Update then
+                        gp.ScrollBox.moonGossipHooked = true
+                        hooksecurefunc(gp.ScrollBox, "Update", function(sb)
+                            if sb.ForEachFrame then sb:ForEachFrame(styleGossipOrQuestChild) end
+                        end)
+                    end
+                end
+                if not gp.moonGossipHooked then
+                    gp.moonGossipHooked = true
+                    if gp.Update then
+                        hooksecurefunc(gp, "Update", StyleGossipAndQuestFrames)
+                    end
+                end
+            end
+            if not GossipFrame.moonGossipHooked then
+                GossipFrame.moonGossipHooked = true
+                local function deferredGossip()
+                    StyleGossipAndQuestFrames()
+                    if C_Timer and C_Timer.After then C_Timer.After(0, StyleGossipAndQuestFrames) end
+                end
+                GossipFrame:HookScript("OnShow", deferredGossip)
+                if GossipFrame.Update then hooksecurefunc(GossipFrame, "Update", deferredGossip) end
+                if GossipFrame_Update then hooksecurefunc("GossipFrame_Update", deferredGossip) end
+            end
+        end
+
+        if QuestFrame then
+            HookAndSkinPanel(QuestFrame, 0.94, false)
+            for _, sub in ipairs({ QuestFrame, QuestFrame.Inset, QuestFrameDetailPanel, QuestFrameGreetingPanel, QuestFrameProgressPanel, QuestFrameRewardPanel, QuestDetailScrollFrame, QuestGreetingScrollFrame, QuestProgressScrollFrame, QuestRewardScrollFrame, QuestLogPopupDetailFrame, QuestLogDetailScrollFrame }) do
+                tintParchmentBlue(sub)
+            end
+            for _, fs in ipairs({ QuestFrameNpcNameText, GreetingText, QuestProgressTitleText, QuestProgressText, QuestProgressRequiredItemsText, QuestProgressRequiredMoneyText }) do
+                if fs then LockWhiteLunarFont(fs, nil, "") end
+            end
+            for _, hdr in ipairs({ CurrentQuestsText, AvailableQuestsText }) do
+                if hdr then LockWhiteLunarFont(hdr, nil, "OUTLINE") end
+            end
+            for i = 1, 32 do
+                local btn = _G["QuestTitleButton" .. i]
+                if btn then
+                    local fs = (btn.GetFontString and btn:GetFontString()) or _G["QuestTitleButton" .. i .. "Text"]
+                    if fs then LockWhiteLunarFont(fs, nil, "") end
+                end
+            end
+            if QuestGreetingScrollChildFrame then
+                styleGossipOrQuestChild(QuestGreetingScrollChildFrame)
+            end
+            if QuestFrameGreetingPanel and QuestFrameGreetingPanel.ScrollBox then
+                local sb = QuestFrameGreetingPanel.ScrollBox
+                if sb.ForEachFrame then sb:ForEachFrame(styleGossipOrQuestChild) end
+                if not sb.moonQuestHooked and sb.Update then
+                    sb.moonQuestHooked = true
+                    hooksecurefunc(sb, "Update", function(box)
+                        if box.ForEachFrame then box:ForEachFrame(styleGossipOrQuestChild) end
+                    end)
+                end
+            end
+            if not QuestFrame.moonQuestDialogHooked then
+                QuestFrame.moonQuestDialogHooked = true
+                local function deferredQuest()
+                    StyleGossipAndQuestFrames()
+                    StyleMapQuestLog()
+                    if C_Timer and C_Timer.After then
+                        C_Timer.After(0, function()
+                            StyleGossipAndQuestFrames()
+                            StyleMapQuestLog()
+                        end)
+                    end
+                end
+                QuestFrame:HookScript("OnShow", deferredQuest)
+                for _, fnName in ipairs({ "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow", "QuestFrameProgressPanel_OnShow", "QuestFrameRewardPanel_OnShow" }) do
+                    if _G[fnName] then hooksecurefunc(fnName, deferredQuest) end
+                end
+            end
+        end
+    end
+    StyleGossipAndQuestFrames()
 
     if ProfessionsFrame then
         HookAndSkinPanel(ProfessionsFrame, 0.94, false)
@@ -1092,52 +1312,6 @@ local function StyleAllPanels()
     }) do HookAndSkinPanel(frm, 0.94, false) end
 
     local function StyleSpellBookText()
-        local activeFont = OM.GetActiveFont()
-        local function makeWhite(fs, size, flags)
-            if not fs or not fs.SetTextColor then return end
-            fs.moonWhiteSize = size
-            fs.moonWhiteFlags = flags or ""
-            if not fs.moonSettingWhite then
-                fs.moonSettingWhite = true
-                pcall(fs.SetFont, fs, activeFont, fs.moonWhiteSize, fs.moonWhiteFlags)
-                fs:SetTextColor(1, 1, 1)
-                if fs.SetShadowOffset then
-                    fs:SetShadowOffset(1, -1)
-                    fs:SetShadowColor(0, 0, 0, 0.9)
-                end
-                fs.moonSettingWhite = nil
-            end
-            if not fs.moonWhiteHooked then
-                fs.moonWhiteHooked = true
-                hooksecurefunc(fs, "SetTextColor", function(self, r, g, b)
-                    if self.moonSettingWhite then return end
-                    if r ~= 1 or g ~= 1 or b ~= 1 then
-                        self.moonSettingWhite = true
-                        self:SetTextColor(1, 1, 1)
-                        self.moonSettingWhite = nil
-                    end
-                end)
-                if fs.SetVertexColor then
-                    hooksecurefunc(fs, "SetVertexColor", function(self, r, g, b)
-                        if self.moonSettingWhite then return end
-                        if r ~= 1 or g ~= 1 or b ~= 1 then
-                            self.moonSettingWhite = true
-                            self:SetTextColor(1, 1, 1)
-                            self.moonSettingWhite = nil
-                        end
-                    end)
-                end
-                if fs.SetFontObject then
-                    hooksecurefunc(fs, "SetFontObject", function(self)
-                        if self.moonSettingWhite then return end
-                        self.moonSettingWhite = true
-                        pcall(self.SetFont, self, OM.GetActiveFont(), self.moonWhiteSize or 13, self.moonWhiteFlags or "")
-                        self:SetTextColor(1, 1, 1)
-                        self.moonSettingWhite = nil
-                    end)
-                end
-            end
-        end
         local function styleItem(item)
             if not item then return end
             local btn = item.Button
@@ -1154,11 +1328,11 @@ local function StyleAllPanels()
                             if not isCount then
                                 local _, sz = region:GetFont()
                                 if isHeader or (not btn and sz and sz >= 14) then
-                                    makeWhite(region, sz or 16, "OUTLINE")
+                                    LockWhiteLunarFont(region, sz or 16, "OUTLINE")
                                 elseif isName or (not isSub and sz and sz >= 12.5) then
-                                    makeWhite(region, sz or 13, "OUTLINE")
+                                    LockWhiteLunarFont(region, sz or 13, "OUTLINE")
                                 else
-                                    makeWhite(region, sz or 11, "")
+                                    LockWhiteLunarFont(region, sz or 11, "")
                                 end
                             end
                         end
@@ -1191,12 +1365,12 @@ local function StyleAllPanels()
             if sbf.PagedSpellsFrame then
                 if sbf.PagedSpellsFrame.PagingControls then
                     if sbf.PagedSpellsFrame.PagingControls.PageText then
-                        makeWhite(sbf.PagedSpellsFrame.PagingControls.PageText, 11, "")
+                        LockWhiteLunarFont(sbf.PagedSpellsFrame.PagingControls.PageText, 11, "")
                     end
                     if sbf.PagedSpellsFrame.PagingControls.GetRegions then
                         for _, region in ipairs({ sbf.PagedSpellsFrame.PagingControls:GetRegions() }) do
                             if region:IsObjectType("FontString") then
-                                makeWhite(region, 11, "")
+                                LockWhiteLunarFont(region, 11, "")
                             end
                         end
                     end
@@ -1211,11 +1385,11 @@ local function StyleAllPanels()
             end
         end
         if SpellBookPageText then
-            makeWhite(SpellBookPageText, 11, "")
+            LockWhiteLunarFont(SpellBookPageText, 11, "")
         end
         for i = 1, 12 do
-            makeWhite(_G["SpellButton" .. i .. "SpellName"], 13, "OUTLINE")
-            makeWhite(_G["SpellButton" .. i .. "SubSpellName"], 11, "")
+            LockWhiteLunarFont(_G["SpellButton" .. i .. "SpellName"], 13, "OUTLINE")
+            LockWhiteLunarFont(_G["SpellButton" .. i .. "SubSpellName"], 11, "")
         end
     end
 
