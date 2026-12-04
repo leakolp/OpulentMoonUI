@@ -1093,37 +1093,129 @@ local function StyleAllPanels()
 
     local function StyleSpellBookText()
         local activeFont = OM.GetActiveFont()
+        local function makeWhite(fs, size, flags)
+            if not fs or not fs.SetTextColor then return end
+            fs.moonWhiteSize = size
+            fs.moonWhiteFlags = flags or ""
+            if not fs.moonSettingWhite then
+                fs.moonSettingWhite = true
+                pcall(fs.SetFont, fs, activeFont, fs.moonWhiteSize, fs.moonWhiteFlags)
+                fs:SetTextColor(1, 1, 1)
+                if fs.SetShadowOffset then
+                    fs:SetShadowOffset(1, -1)
+                    fs:SetShadowColor(0, 0, 0, 0.9)
+                end
+                fs.moonSettingWhite = nil
+            end
+            if not fs.moonWhiteHooked then
+                fs.moonWhiteHooked = true
+                hooksecurefunc(fs, "SetTextColor", function(self, r, g, b)
+                    if self.moonSettingWhite then return end
+                    if r ~= 1 or g ~= 1 or b ~= 1 then
+                        self.moonSettingWhite = true
+                        self:SetTextColor(1, 1, 1)
+                        self.moonSettingWhite = nil
+                    end
+                end)
+                if fs.SetVertexColor then
+                    hooksecurefunc(fs, "SetVertexColor", function(self, r, g, b)
+                        if self.moonSettingWhite then return end
+                        if r ~= 1 or g ~= 1 or b ~= 1 then
+                            self.moonSettingWhite = true
+                            self:SetTextColor(1, 1, 1)
+                            self.moonSettingWhite = nil
+                        end
+                    end)
+                end
+                if fs.SetFontObject then
+                    hooksecurefunc(fs, "SetFontObject", function(self)
+                        if self.moonSettingWhite then return end
+                        self.moonSettingWhite = true
+                        pcall(self.SetFont, self, OM.GetActiveFont(), self.moonWhiteSize or 13, self.moonWhiteFlags or "")
+                        self:SetTextColor(1, 1, 1)
+                        self.moonSettingWhite = nil
+                    end)
+                end
+            end
+        end
+        local function styleItem(item)
+            if not item then return end
+            local btn = item.Button
+            local function walkFontStrings(node, depth)
+                if not node or (depth and depth > 3) then return end
+                depth = (depth or 0) + 1
+                if node.GetRegions then
+                    for _, region in ipairs({ node:GetRegions() }) do
+                        if region:IsObjectType("FontString") then
+                            local isName = (region == item.Name) or (btn and region == btn.Name)
+                            local isSub  = (region == item.SubName) or (btn and region == btn.SubName) or (region == item.RequiredLevelString) or (btn and region == btn.RequiredLevelString)
+                            local isHeader = (region == item.Text)
+                            local isCount = (btn and (region == btn.Count or region == btn.HotKey))
+                            if not isCount then
+                                local _, sz = region:GetFont()
+                                if isHeader or (not btn and sz and sz >= 14) then
+                                    makeWhite(region, sz or 16, "OUTLINE")
+                                elseif isName or (not isSub and sz and sz >= 12.5) then
+                                    makeWhite(region, sz or 13, "OUTLINE")
+                                else
+                                    makeWhite(region, sz or 11, "")
+                                end
+                            end
+                        end
+                    end
+                end
+                if node.GetChildren then
+                    for _, child in ipairs({ node:GetChildren() }) do
+                        walkFontStrings(child, depth)
+                    end
+                end
+            end
+            walkFontStrings(item, 0)
+
+            if not item.moonSpellItemHooked then
+                item.moonSpellItemHooked = true
+                for _, fnName in ipairs({ "UpdateVisuals", "UpdateSpellData", "Update", "Init", "Refresh" }) do
+                    if type(item[fnName]) == "function" then
+                        hooksecurefunc(item, fnName, styleItem)
+                    end
+                    if btn and type(btn[fnName]) == "function" then
+                        hooksecurefunc(btn, fnName, function() styleItem(item) end)
+                    end
+                end
+            end
+        end
+
         if PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame then
             local sbf = PlayerSpellsFrame.SpellBookFrame
             HookAndSkinPanel(sbf, 0.94, false)
-            if sbf.PagedSpellsFrame and sbf.PagedSpellsFrame.ViewFrames then
-                for _, view in ipairs(sbf.PagedSpellsFrame.ViewFrames) do
-                    for _, item in ipairs({ view:GetChildren() }) do
-                        if item.Button then
-                            if item.Button.Name then
-                                pcall(item.Button.Name.SetFont, item.Button.Name, activeFont, 13, "OUTLINE")
-                                item.Button.Name:SetTextColor(M.PLATINUM[1], M.PLATINUM[2], M.PLATINUM[3])
+            if sbf.PagedSpellsFrame then
+                if sbf.PagedSpellsFrame.PagingControls then
+                    if sbf.PagedSpellsFrame.PagingControls.PageText then
+                        makeWhite(sbf.PagedSpellsFrame.PagingControls.PageText, 11, "")
+                    end
+                    if sbf.PagedSpellsFrame.PagingControls.GetRegions then
+                        for _, region in ipairs({ sbf.PagedSpellsFrame.PagingControls:GetRegions() }) do
+                            if region:IsObjectType("FontString") then
+                                makeWhite(region, 11, "")
                             end
-                            if item.Button.SubName then
-                                pcall(item.Button.SubName.SetFont, item.Button.SubName, activeFont, 11, "")
-                                item.Button.SubName:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
-                            end
+                        end
+                    end
+                end
+                if sbf.PagedSpellsFrame.ViewFrames then
+                    for _, view in ipairs(sbf.PagedSpellsFrame.ViewFrames) do
+                        for _, item in ipairs({ view:GetChildren() }) do
+                            styleItem(item)
                         end
                     end
                 end
             end
         end
+        if SpellBookPageText then
+            makeWhite(SpellBookPageText, 11, "")
+        end
         for i = 1, 12 do
-            local nameFS = _G["SpellButton" .. i .. "SpellName"]
-            local subFS  = _G["SpellButton" .. i .. "SubSpellName"]
-            if nameFS then
-                pcall(nameFS.SetFont, nameFS, activeFont, 13, "OUTLINE")
-                nameFS:SetTextColor(M.PLATINUM[1], M.PLATINUM[2], M.PLATINUM[3])
-            end
-            if subFS then
-                pcall(subFS.SetFont, subFS, activeFont, 11, "")
-                subFS:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
-            end
+            makeWhite(_G["SpellButton" .. i .. "SpellName"], 13, "OUTLINE")
+            makeWhite(_G["SpellButton" .. i .. "SubSpellName"], 11, "")
         end
     end
 
@@ -1132,11 +1224,21 @@ local function StyleAllPanels()
         StyleSpellBookText()
         if not PlayerSpellsFrame.moonSpellHooked then
             PlayerSpellsFrame.moonSpellHooked = true
-            PlayerSpellsFrame:HookScript("OnShow", StyleSpellBookText)
-            if PlayerSpellsFrame.SpellBookFrame and PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame then
-                hooksecurefunc(PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame, "SetDataProvider", function()
-                    if C_Timer and C_Timer.After then C_Timer.After(0.05, StyleSpellBookText) else StyleSpellBookText() end
-                end)
+            local function deferredSpellStyle()
+                StyleSpellBookText()
+                if C_Timer and C_Timer.After then C_Timer.After(0.05, StyleSpellBookText) end
+            end
+            PlayerSpellsFrame:HookScript("OnShow", deferredSpellStyle)
+            if PlayerSpellsFrame.SpellBookFrame then
+                PlayerSpellsFrame.SpellBookFrame:HookScript("OnShow", deferredSpellStyle)
+                local psf = PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame
+                if psf then
+                    for _, method in ipairs({ "SetDataProvider", "DisplayViewsForCurrentPage", "OnPageChanged", "SetCurrentPage" }) do
+                        if type(psf[method]) == "function" then
+                            hooksecurefunc(psf, method, deferredSpellStyle)
+                        end
+                    end
+                end
             end
         end
     end
