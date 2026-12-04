@@ -25,16 +25,16 @@ OM.MOON = {
 }
 
 -- Place Highcrest.ttf in D:\World of Warcraft\_forever_\Fonts\Highcrest.ttf
-OM.TITLE_FONT    = "Fonts\\Highcrest.ttf"
+OM.TITLE_FONT    = "Fonts\\SKURRI.TTF"
 OM.HEADER_FONT   = "Fonts\\SKURRI.TTF"
 OM.FALLBACK_FONT = "Fonts\\MORPHEUS.TTF"
 OM.allHalos = {}
 OM.chatBackdrops = {}
-OM.styledHeaders = {}
 OM.moonClockFrame = nil
 OM.crescentCaps = {}
 OM.origGlobalFonts = {}
 OM.origChatFonts = {}
+OM.styledFonts = {}
 
 local resolvedFontCache = nil
 
@@ -73,9 +73,14 @@ local GLOBAL_LUNAR_FONTS = {
     "SystemFont_Shadow_Med1", "SystemFont_Shadow_Med2", "SystemFont_Shadow_Med3",
     "SystemFont_Shadow_Large", "SystemFont_Shadow_Large2", "SystemFont_Shadow_Huge1",
     "SystemFont_Outline_Small", "SystemFont_Outline", "SystemFont_OutlineThick_Huge2",
-    "NumberFontNormal", "NumberFontNormalSmall", "NumberFontNormalLarge", "NumberFontNormalHuge",
-    "QuestFont", "QuestFont_Large", "QuestFont_Huge", "QuestFont_Shadow_Huge", "QuestFont_Super_Huge",
-    "QuestTitleFont", "QuestTitleFontBlackShadow",
+    "NumberFontNormal", "NumberFontNormalSmall", "NumberFontNormalSmallGray", "NumberFontNormalLarge", "NumberFontNormalHuge",
+    "ObjectiveFont", "ObjectiveTrackerLineFont", "ObjectiveTrackerHeaderFont",
+    "ObjectiveTrackerFont12", "ObjectiveTrackerFont13", "ObjectiveTrackerFont14", "ObjectiveTrackerFont15",
+    "ObjectiveTrackerFont16", "ObjectiveTrackerFont17", "ObjectiveTrackerFont18", "ObjectiveTrackerFont19",
+    "ObjectiveTrackerFont20", "ObjectiveTrackerFont21", "ObjectiveTrackerFont22",
+    "QuestFont", "QuestFontNormalSmall", "QuestFontHighlight", "QuestFontNormalLarge",
+    "QuestFont_Large", "QuestFont_Huge", "QuestFont_Shadow_Huge", "QuestFont_Super_Huge",
+    "QuestTitleFont", "QuestTitleFontBlackShadow", "QuestMapRewardsFont",
     "GameTooltipHeaderText", "GameTooltipText", "GameTooltipTextSmall",
     "FriendsFont_Normal", "FriendsFont_Small", "FriendsFont_Large", "FriendsFont_UserText",
     "ChatFontNormal", "ChatFontSmall", "InvoiceFont_Med", "InvoiceFont_Small", "MailFont_Large",
@@ -154,7 +159,7 @@ function OM.ApplyGlobalLunarFonts(enable)
                     local baseSize = orig[2] or 12
                     local newSize = math.max(11, baseSize)
                     local flags = orig[3] or ""
-                    local isHeaderOrLarge = string.find(fontName, "Large") or string.find(fontName, "Huge") or string.find(fontName, "Title") or string.find(fontName, "Number") or string.find(fontName, "Outline")
+                    local isHeaderOrLarge = string.find(fontName, "Large") or string.find(fontName, "Huge") or string.find(fontName, "Title") or string.find(fontName, "Number") or string.find(fontName, "Outline") or string.find(fontName, "Header")
                     if not isHeaderOrLarge then
                         flags = string.gsub(flags, "THICKOUTLINE", "")
                         flags = string.gsub(flags, "OUTLINE", "")
@@ -267,16 +272,45 @@ function OM.ApplyMoonBackdrop(frame, bgAlpha, edgeSize)
     frame:SetBackdropBorderColor(OM.MOON.CELESTIAL[1], OM.MOON.CELESTIAL[2], OM.MOON.CELESTIAL[3], 1.0)
 end
 
-function OM.StyleLunarHeader(fontString, size, addCrescents)
-    if not fontString or fontString.moonHeaderStyled then return end
-    fontString.moonHeaderStyled = true
+local function normalizeFontPath(path)
+    return path and string.lower(string.gsub(path, "/", "\\")) or ""
+end
+
+local function applyTrackedFont(fontString, isHeader, size, flags)
+    if not fontString or not fontString.GetFont or not fontString.SetFont then return false end
     local activeFont = OM.GetActiveFont()
-    local origFont, origSize, origFlags = fontString:GetFont()
-    fontString.origFont, fontString.origSize, fontString.origFlags = origFont, origSize, origFlags
-    fontString.targetSize = size or (origSize and origSize + 1) or 14
-    table.insert(OM.styledHeaders, fontString)
+    if not fontString.moonFontTracked then
+        fontString.moonFontTracked = true
+        local origFont, origSize, origFlags = fontString:GetFont()
+        fontString.origFont, fontString.origSize, fontString.origFlags = origFont, origSize, origFlags
+        fontString.targetSize = size or math.max(11, origSize or 12)
+        fontString.targetFlags = flags or ""
+        table.insert(OM.styledFonts, fontString)
+    elseif size then
+        fontString.targetSize = size
+    end
+    if flags ~= nil then
+        fontString.targetFlags = flags
+    end
+    fontString.moonIsHeader = isHeader and true or false
     if not OpulentMoonDB or OpulentMoonDB.lunarFonts then
-        pcall(fontString.SetFont, fontString, activeFont, fontString.targetSize, "OUTLINE")
+        local curFont, curSize, curFlags = fontString:GetFont()
+        local wantSize = fontString.targetSize or 12
+        local wantFlags = fontString.targetFlags or ""
+        if normalizeFontPath(curFont) ~= normalizeFontPath(activeFont) or curSize ~= wantSize or (curFlags or "") ~= wantFlags then
+            pcall(fontString.SetFont, fontString, activeFont, wantSize, wantFlags)
+        end
+        return true
+    end
+    return false
+end
+
+function OM.StyleLunarHeader(fontString, size, addCrescents)
+    if not fontString then return end
+    local firstTime = not fontString.moonFontTracked
+    local _, origSize = fontString:GetFont()
+    local targetSize = size or (firstTime and ((origSize and origSize + 1) or 14)) or fontString.targetSize or 14
+    if applyTrackedFont(fontString, true, targetSize, "OUTLINE") then
         fontString:SetTextColor(OM.MOON.PLATINUM[1], OM.MOON.PLATINUM[2], OM.MOON.PLATINUM[3])
         fontString:SetShadowOffset(1, -1)
         fontString:SetShadowColor(0.02, 0.14, 0.32, 0.95)
@@ -290,6 +324,13 @@ function OM.StyleLunarHeader(fontString, size, addCrescents)
             orn:SetText("|cFF7CE0FF)  ✦  (☾)  ✦  (|r")
             fontString.moonPhaseOrnament = orn
         end
+    end
+end
+
+function OM.StyleLunarText(fontString, size, color, flags)
+    if not fontString then return end
+    if applyTrackedFont(fontString, false, size, flags or "") and color then
+        fontString:SetTextColor(color[1], color[2], color[3])
     end
 end
 
@@ -309,11 +350,13 @@ function OM.ApplyLiveSettings()
         cbg:SetBackdropColor(OM.MOON.MIDNIGHT[1], OM.MOON.MIDNIGHT[2], OM.MOON.MIDNIGHT[3], OpulentMoonDB.chatBgAlpha)
         cbg:SetBackdropBorderColor(OM.MOON.CELESTIAL[1], OM.MOON.CELESTIAL[2], OM.MOON.CELESTIAL[3], 1.0)
     end
-    for _, fs in ipairs(OM.styledHeaders) do
+    for _, fs in ipairs(OM.styledFonts) do
         if OpulentMoonDB.lunarFonts then
-            pcall(fs.SetFont, fs, activeFont, fs.targetSize or 14, "OUTLINE")
-            fs:SetTextColor(OM.MOON.PLATINUM[1], OM.MOON.PLATINUM[2], OM.MOON.PLATINUM[3])
-            if fs.moonPhaseOrnament then fs.moonPhaseOrnament:Show() end
+            pcall(fs.SetFont, fs, activeFont, fs.targetSize or (fs.moonIsHeader and 14 or 12), fs.targetFlags or (fs.moonIsHeader and "OUTLINE" or ""))
+            if fs.moonIsHeader then
+                fs:SetTextColor(OM.MOON.PLATINUM[1], OM.MOON.PLATINUM[2], OM.MOON.PLATINUM[3])
+                if fs.moonPhaseOrnament then fs.moonPhaseOrnament:Show() end
+            end
         else
             if fs.origFont then pcall(fs.SetFont, fs, fs.origFont, fs.origSize or 12, fs.origFlags or "") end
             if fs.moonPhaseOrnament then fs.moonPhaseOrnament:Hide() end

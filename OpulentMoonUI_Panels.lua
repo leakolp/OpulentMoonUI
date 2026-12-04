@@ -167,92 +167,160 @@ end
 local function StyleObjectiveTracker()
     local M = OM.MOON
     local tracker = ObjectiveTrackerFrame
-    if not tracker then return end
 
-    if tracker.moonBg then
-        tracker.moonBg:Hide()
-    end
-    if tracker.NineSlice then
-        OM.TintAllTexturesRecursive(tracker.NineSlice, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
-    end
-
-    if tracker.Header then
-        OM.TintAllTexturesRecursive(tracker.Header, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
-        if tracker.Header.Text then
-            OM.StyleLunarHeader(tracker.Header.Text, 14, false)
+    local function skinBlock(block)
+        if type(block) ~= "table" or not block.IsShown then return end
+        if block.HeaderText then
+            OM.StyleLunarHeader(block.HeaderText, 12, false)
         end
-        if tracker.Header.MinimizeButton then
-            OM.TintAllTexturesRecursive(tracker.Header.MinimizeButton, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
-            if not tracker.Header.MinimizeButton.moonStyled then
-                tracker.Header.MinimizeButton.moonStyled = true
-                OM.AddStarHalo(tracker.Header.MinimizeButton, tracker.Header.MinimizeButton, 36, 0.38, M.CELESTIAL)
+        if block.ItemButton and not block.ItemButton.moonStyled then
+            block.ItemButton.moonStyled = true
+            OM.AddStarHalo(block.ItemButton, block.ItemButton, 42, 0.38, M.CELESTIAL)
+        end
+        if block.lines then
+            for _, line in pairs(block.lines) do
+                if line.Text then
+                    OM.StyleLunarText(line.Text, nil, M.SILVER, "")
+                end
+                if line.Dash then
+                    OM.StyleLunarText(line.Dash, nil, M.CELESTIAL, "")
+                end
             end
+        end
+        if block.TimerBar and block.TimerBar.Label then
+            OM.StyleLunarText(block.TimerBar.Label, nil, M.PLATINUM, "OUTLINE")
+        end
+        if block.ProgressBar and block.ProgressBar.Bar and block.ProgressBar.Bar.Label then
+            OM.StyleLunarText(block.ProgressBar.Bar.Label, nil, M.PLATINUM, "OUTLINE")
         end
     end
 
-    local modules = {
-        QuestObjectiveTracker,
-        CampaignQuestObjectiveTracker,
-        WorldQuestObjectiveTracker,
-        BonusObjectiveTracker,
-        AchievementObjectiveTracker,
-        ProfessionsRecipeTracker,
-    }
-    for _, mod in ipairs(modules) do
-        if mod then
-            if mod.Header then
-                if mod.Header.Background then
-                    mod.Header.Background:Hide()
-                end
-                for _, region in ipairs({ mod.Header:GetRegions() }) do
-                    if region:IsObjectType("Texture") then
-                        region:Hide()
-                    end
-                end
-                if mod.Header.Text then
-                    OM.StyleLunarHeader(mod.Header.Text, 13, false)
-                    mod.Header.Text:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
+    local function skinModule(mod)
+        if not mod then return end
+        if mod.Header then
+            if mod.Header.Background then
+                mod.Header.Background:Hide()
+            end
+            for _, region in ipairs({ mod.Header:GetRegions() }) do
+                if region:IsObjectType("Texture") then
+                    region:Hide()
                 end
             end
-
-            local function skinBlock(block)
-                if type(block) ~= "table" or not block.IsShown then return end
-                if block.HeaderText then
-                    OM.StyleLunarHeader(block.HeaderText, 12, false)
-                end
-                if block.ItemButton and not block.ItemButton.moonStyled then
-                    block.ItemButton.moonStyled = true
-                    OM.AddStarHalo(block.ItemButton, block.ItemButton, 42, 0.38, M.CELESTIAL)
-                end
-                if block.lines then
-                    for _, line in pairs(block.lines) do
-                        if line.Text then
-                            line.Text:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3])
-                        end
-                        if line.Dash then
-                            line.Dash:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
-                        end
-                    end
-                end
+            if mod.Header.Text then
+                OM.StyleLunarHeader(mod.Header.Text, 13, false)
+                mod.Header.Text:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
             end
+        end
 
-            if mod.usedBlocks then
-                for _, entry in pairs(mod.usedBlocks) do
-                    if type(entry) == "table" and entry.IsShown then
-                        skinBlock(entry)
-                    elseif type(entry) == "table" then
-                        for _, subBlock in pairs(entry) do
-                            skinBlock(subBlock)
-                        end
+        if mod.usedBlocks then
+            for _, entry in pairs(mod.usedBlocks) do
+                if type(entry) == "table" and entry.IsShown then
+                    skinBlock(entry)
+                elseif type(entry) == "table" then
+                    for _, subBlock in pairs(entry) do
+                        skinBlock(subBlock)
                     end
                 end
             end
         end
+
+        if not mod.moonHooked and mod.Update then
+            mod.moonHooked = true
+            hooksecurefunc(mod, "Update", function() skinModule(mod) end)
+        end
     end
 
-    if not tracker.moonHooked and tracker.Update then
-        tracker.moonHooked = true
-        hooksecurefunc(tracker, "Update", StyleObjectiveTracker)
+    if tracker then
+        if tracker.moonBg then
+            tracker.moonBg:Hide()
+        end
+        if tracker.NineSlice then
+            OM.TintAllTexturesRecursive(tracker.NineSlice, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
+        end
+
+        if tracker.Header then
+            OM.TintAllTexturesRecursive(tracker.Header, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
+            if tracker.Header.Text then
+                OM.StyleLunarHeader(tracker.Header.Text, 14, false)
+            end
+            if tracker.Header.MinimizeButton then
+                OM.TintAllTexturesRecursive(tracker.Header.MinimizeButton, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
+                if not tracker.Header.MinimizeButton.moonStyled then
+                    tracker.Header.MinimizeButton.moonStyled = true
+                    OM.AddStarHalo(tracker.Header.MinimizeButton, tracker.Header.MinimizeButton, 36, 0.38, M.CELESTIAL)
+                end
+            end
+        end
+
+        local seenModules = {}
+        local modules = {
+            QuestObjectiveTracker,
+            CampaignQuestObjectiveTracker,
+            WorldQuestObjectiveTracker,
+            BonusObjectiveTracker,
+            AchievementObjectiveTracker,
+            ProfessionsRecipeTracker,
+            MonthlyActivitiesObjectiveTracker,
+            ScenarioObjectiveTracker,
+            AdventureObjectiveTracker,
+            UIWidgetObjectiveTracker,
+        }
+        for _, mod in ipairs(modules) do
+            if mod and not seenModules[mod] then
+                seenModules[mod] = true
+                skinModule(mod)
+            end
+        end
+        if type(tracker.modules) == "table" then
+            for _, mod in ipairs(tracker.modules) do
+                if mod and not seenModules[mod] then
+                    seenModules[mod] = true
+                    skinModule(mod)
+                end
+            end
+        end
+
+        if not tracker.moonHooked and tracker.Update then
+            tracker.moonHooked = true
+            hooksecurefunc(tracker, "Update", StyleObjectiveTracker)
+        end
+    end
+
+    if WatchFrame then
+        if WatchFrameTitle then
+            OM.StyleLunarHeader(WatchFrameTitle, 13, false)
+        end
+        if WatchFrameLines then
+            for _, region in ipairs({ WatchFrameLines:GetRegions() }) do
+                if region:IsObjectType("FontString") then
+                    OM.StyleLunarText(region, nil, nil, "")
+                end
+            end
+            for _, child in ipairs({ WatchFrameLines:GetChildren() }) do
+                for _, region in ipairs({ child:GetRegions() }) do
+                    if region:IsObjectType("FontString") then
+                        OM.StyleLunarText(region, nil, nil, "")
+                    end
+                end
+            end
+        end
+        if not WatchFrame.moonHooked and WatchFrame_Update then
+            WatchFrame.moonHooked = true
+            hooksecurefunc("WatchFrame_Update", StyleObjectiveTracker)
+        end
+    end
+
+    if QuestWatchFrame then
+        for i = 1, 30 do
+            local line = _G["QuestWatchLine" .. i]
+            if line then
+                OM.StyleLunarText(line, nil, nil, "")
+            end
+        end
+        if not QuestWatchFrame.moonHooked and QuestWatch_Update then
+            QuestWatchFrame.moonHooked = true
+            hooksecurefunc("QuestWatch_Update", StyleObjectiveTracker)
+        end
     end
 end
 
@@ -333,7 +401,7 @@ local function ApplyWIMWindowSkin(win)
             OM.StyleLunarHeader(w.from, 13, false)
         end
         if w.char_info then
-            w.char_info:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3])
+            OM.StyleLunarText(w.char_info, nil, M.SILVER, "")
         end
         if w.msg_box then
             if not w.msg_box.moonBg then
@@ -344,7 +412,7 @@ local function ApplyWIMWindowSkin(win)
                 OM.ApplyMoonBackdrop(mbg, 0.94, 12)
                 w.msg_box.moonBg = mbg
             end
-            w.msg_box:SetTextColor(M.PLATINUM[1], M.PLATINUM[2], M.PLATINUM[3])
+            OM.StyleLunarText(w.msg_box, nil, M.PLATINUM, "")
         end
         for _, btnKey in ipairs({ "close", "min", "scroll_up", "scroll_down" }) do
             if w[btnKey] then
@@ -355,7 +423,7 @@ local function ApplyWIMWindowSkin(win)
         local fromFS = _G[wname .. "From"]
         if fromFS then OM.StyleLunarHeader(fromFS, 13, false) end
         local infoFS = _G[wname .. "CharInfo"]
-        if infoFS then infoFS:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3]) end
+        if infoFS then OM.StyleLunarText(infoFS, nil, M.SILVER, "") end
     end
 
     if not win.moonOverlay then
@@ -473,37 +541,80 @@ local function StyleQuestieAll()
         end
     end
 
-    if Questie_HeaderFrame then
+    local function styleQuestieHeader()
+        if not Questie_HeaderFrame then return end
         for _, region in ipairs({ Questie_HeaderFrame:GetRegions() }) do
             if region:IsObjectType("FontString") then
-                OM.StyleLunarHeader(region, 13, false)
+                local _, curSize = region:GetFont()
+                OM.StyleLunarHeader(region, curSize or 13, false)
             elseif region:IsObjectType("Texture") then
                 OM.DesaturateAndTint(region, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
             end
         end
     end
+    styleQuestieHeader()
 
-    for i = 1, 60 do
-        local line = _G["Questie_TrackerLine" .. i]
-        if not line then break end
-        local label = line.label or _G["Questie_TrackerLine" .. i .. "Label"]
-        if label and label.GetText then
-            local txt = label:GetText() or ""
+    local function styleQuestieLine(line)
+        if not line or not line.label then return end
+        local label = line.label
+        local _, curSize, curFlags = label:GetFont()
+        if line.mode == "zone" or line.mode == "quest" or line.mode == "achieve" then
+            OM.StyleLunarHeader(label, curSize or 12, false)
+        else
+            local txt = (label.GetText and label:GetText()) or ""
             if string.find(txt, "^|c%x+%[") or string.find(txt, "^%[") then
-                OM.StyleLunarHeader(label, 12, false)
+                OM.StyleLunarHeader(label, curSize or 12, false)
             else
-                label:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3])
+                OM.StyleLunarText(label, curSize or 11, nil, curFlags or "")
             end
         end
     end
 
+    local function hookQuestieLine(line)
+        if not line then return end
+        if not line.moonSetModeHooked and line.SetMode then
+            line.moonSetModeHooked = true
+            hooksecurefunc(line, "SetMode", styleQuestieLine)
+        end
+        styleQuestieLine(line)
+    end
+
+    local LinePool
+    if QuestieLoader then
+        local okPool, modPool = pcall(QuestieLoader.ImportModule, QuestieLoader, "TrackerLinePool")
+        if okPool then LinePool = modPool end
+    end
+
+    for i = 1, 250 do
+        local line = _G["linePool" .. i] or (LinePool and LinePool.GetLine and LinePool.GetLine(i))
+        if line then
+            hookQuestieLine(line)
+        end
+    end
+
     if QuestieLoader and not QuestieLoader.moonHooked then
-        local ok, Tracker = pcall(QuestieLoader.ImportModule, QuestieLoader, "QuestieTracker")
-        if ok and Tracker and Tracker.Update then
-            QuestieLoader.moonHooked = true
-            hooksecurefunc(Tracker, "Update", function()
-                if C_Timer and C_Timer.After then C_Timer.After(0.05, StyleQuestieAll) else StyleQuestieAll() end
+        QuestieLoader.moonHooked = true
+
+        local okHdr, HeaderFrame = pcall(QuestieLoader.ImportModule, QuestieLoader, "TrackerHeaderFrame")
+        if okHdr and HeaderFrame and HeaderFrame.Update then
+            hooksecurefunc(HeaderFrame, "Update", styleQuestieHeader)
+        end
+
+        local okLine, TrackerLine = pcall(QuestieLoader.ImportModule, QuestieLoader, "TrackerLine")
+        if okLine and TrackerLine and TrackerLine.New then
+            hooksecurefunc(TrackerLine, "New", function(index)
+                hookQuestieLine(_G["linePool" .. tostring(index)])
             end)
+        end
+
+        local okTrk, Tracker = pcall(QuestieLoader.ImportModule, QuestieLoader, "QuestieTracker")
+        if okTrk and Tracker then
+            if Tracker.Update then
+                hooksecurefunc(Tracker, "Update", StyleQuestieAll)
+            end
+            if Tracker.UpdateFormatting then
+                hooksecurefunc(Tracker, "UpdateFormatting", StyleQuestieAll)
+            end
         end
     end
 end
@@ -664,8 +775,11 @@ local function SkinModernFrame(frame, bgAlpha, borderOnly)
         stars:SetVertexColor(0.36, 0.84, 1.0, 0.18)
     end
     AddPanelMoonEmblem(frame)
+    local fname = frame.GetName and frame:GetName()
+    local legacyTitle = fname and _G[fname .. "TitleText"]
     if frame.TitleContainer and frame.TitleContainer.TitleText then OM.StyleLunarHeader(frame.TitleContainer.TitleText, 14, false)
-    elseif frame.TitleText then OM.StyleLunarHeader(frame.TitleText, 14, false) end
+    elseif frame.TitleText then OM.StyleLunarHeader(frame.TitleText, 14, false)
+    elseif legacyTitle then OM.StyleLunarHeader(legacyTitle, 14, false) end
 end
 
 local function HookAndSkinPanel(frame, bgAlpha, borderOnly)
@@ -848,15 +962,15 @@ local function StyleAllPanels()
     end
 
     local function StyleMapQuestLog()
-        if not QuestMapFrame then return end
-        HookAndSkinPanel(QuestMapFrame, 0.94, false)
+        if QuestMapFrame then
+            HookAndSkinPanel(QuestMapFrame, 0.94, false)
 
-        if QuestMapFrame.Background then
-            OM.DesaturateAndTint(QuestMapFrame.Background, M.MIDNIGHT[1], M.MIDNIGHT[2], M.MIDNIGHT[3], 0.95)
-        end
+            if QuestMapFrame.Background then
+                OM.DesaturateAndTint(QuestMapFrame.Background, M.MIDNIGHT[1], M.MIDNIGHT[2], M.MIDNIGHT[3], 0.95)
+            end
 
-        if QuestMapFrame.QuestsFrame and QuestMapFrame.QuestsFrame.Contents then
-            for _, child in ipairs({ QuestMapFrame.QuestsFrame.Contents:GetChildren() }) do
+            local function styleQuestListChild(child)
+                if not child then return end
                 if child.Text then
                     OM.StyleLunarHeader(child.Text, 12, false)
                 end
@@ -864,23 +978,53 @@ local function StyleAllPanels()
                     OM.StyleLunarHeader(child.HeaderText, 13, false)
                     child.HeaderText:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
                 end
-            end
-        end
-
-        if QuestMapFrame.DetailsFrame then
-            local df = QuestMapFrame.DetailsFrame
-            HookAndSkinPanel(df, 0.95, false)
-            if df.Bg then OM.DesaturateAndTint(df.Bg, M.MIDNIGHT[1], M.MIDNIGHT[2], M.MIDNIGHT[3], 0.96) end
-            if df.BackFrame then
-                OM.TintAllTexturesRecursive(df.BackFrame, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
-                if df.BackFrame.BackButton and df.BackFrame.BackButton.Text then
-                    OM.StyleLunarHeader(df.BackFrame.BackButton.Text, 12, false)
+                if child.StoryHeader then
+                    OM.StyleLunarHeader(child.StoryHeader, 12, false)
+                end
+                if child.StoryText then
+                    OM.StyleLunarText(child.StoryText, nil, M.SILVER, "")
+                end
+                if child.GetRegions then
+                    for _, region in ipairs({ child:GetRegions() }) do
+                        if region:IsObjectType("FontString") and region ~= child.Text and region ~= child.HeaderText and region ~= child.StoryHeader and region ~= child.StoryText then
+                            OM.StyleLunarText(region, nil, nil, "")
+                        end
+                    end
                 end
             end
-            if df.RewardsFrame then
-                HookAndSkinPanel(df.RewardsFrame, 0.94, false)
-                if df.RewardsFrame.Header then
-                    OM.StyleLunarHeader(df.RewardsFrame.Header, 13, false)
+
+            if QuestMapFrame.QuestsFrame then
+                if QuestMapFrame.QuestsFrame.Contents then
+                    for _, child in ipairs({ QuestMapFrame.QuestsFrame.Contents:GetChildren() }) do
+                        styleQuestListChild(child)
+                    end
+                end
+                if QuestMapFrame.QuestsFrame.ScrollBox and QuestMapFrame.QuestsFrame.ScrollBox.ForEachFrame then
+                    QuestMapFrame.QuestsFrame.ScrollBox:ForEachFrame(styleQuestListChild)
+                    if not QuestMapFrame.QuestsFrame.ScrollBox.moonHooked then
+                        QuestMapFrame.QuestsFrame.ScrollBox.moonHooked = true
+                        hooksecurefunc(QuestMapFrame.QuestsFrame.ScrollBox, "Update", function(sb)
+                            sb:ForEachFrame(styleQuestListChild)
+                        end)
+                    end
+                end
+            end
+
+            if QuestMapFrame.DetailsFrame then
+                local df = QuestMapFrame.DetailsFrame
+                HookAndSkinPanel(df, 0.95, false)
+                if df.Bg then OM.DesaturateAndTint(df.Bg, M.MIDNIGHT[1], M.MIDNIGHT[2], M.MIDNIGHT[3], 0.96) end
+                if df.BackFrame then
+                    OM.TintAllTexturesRecursive(df.BackFrame, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
+                    if df.BackFrame.BackButton and df.BackFrame.BackButton.Text then
+                        OM.StyleLunarHeader(df.BackFrame.BackButton.Text, 12, false)
+                    end
+                end
+                if df.RewardsFrame then
+                    HookAndSkinPanel(df.RewardsFrame, 0.94, false)
+                    if df.RewardsFrame.Header then
+                        OM.StyleLunarHeader(df.RewardsFrame.Header, 13, false)
+                    end
                 end
             end
         end
@@ -898,11 +1042,16 @@ local function StyleAllPanels()
             OM.StyleLunarHeader(QuestInfoRewardsFrame.Header, 13, false)
             QuestInfoRewardsFrame.Header:SetTextColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3])
         end
-        if QuestInfoDescriptionText then QuestInfoDescriptionText:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3]) end
-        if QuestInfoObjectivesText then QuestInfoObjectivesText:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3]) end
+        if QuestInfoDescriptionText then OM.StyleLunarText(QuestInfoDescriptionText, nil, M.SILVER, "") end
+        if QuestInfoObjectivesText then OM.StyleLunarText(QuestInfoObjectivesText, nil, M.SILVER, "") end
+        if QuestInfoRewardText then OM.StyleLunarText(QuestInfoRewardText, nil, M.SILVER, "") end
+        if QuestInfoGroupSize then OM.StyleLunarText(QuestInfoGroupSize, nil, M.SILVER, "") end
+        if QuestInfoQuestType then OM.StyleLunarText(QuestInfoQuestType, nil, M.SILVER, "") end
+        if QuestInfoSpecialObjectivesText then OM.StyleLunarText(QuestInfoSpecialObjectivesText, nil, M.SILVER, "") end
+        if QuestInfoRequiredMoneyText then OM.StyleLunarText(QuestInfoRequiredMoneyText, nil, M.SILVER, "") end
         for i = 1, 20 do
             local obj = _G["QuestInfoObjective" .. i]
-            if obj then obj:SetTextColor(M.SILVER[1], M.SILVER[2], M.SILVER[3]) end
+            if obj then OM.StyleLunarText(obj, nil, M.SILVER, "") end
         end
     end
 
@@ -912,9 +1061,10 @@ local function StyleAllPanels()
         if QuestMapFrame_UpdateAll then
             hooksecurefunc("QuestMapFrame_UpdateAll", StyleMapQuestLog)
         end
-        if QuestInfo_Display then
-            hooksecurefunc("QuestInfo_Display", StyleMapQuestLog)
-        end
+    end
+    if QuestInfo_Display and not OM.questInfoDisplayHooked then
+        OM.questInfoDisplayHooked = true
+        hooksecurefunc("QuestInfo_Display", StyleMapQuestLog)
     end
 
     if ProfessionsFrame then
