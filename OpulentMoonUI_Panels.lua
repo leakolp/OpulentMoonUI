@@ -1003,8 +1003,30 @@ local function StyleAllPanels()
                     self.moonSettingWhite = true
                     pcall(self.SetFont, self, OM.GetActiveFont(), self.moonWhiteSize or 12, self.moonWhiteFlags or "")
                     self:SetTextColor(1, 1, 1)
+                    if self.SetShadowOffset then
+                        self:SetShadowOffset(1, -1)
+                        self:SetShadowColor(0, 0, 0, 0.9)
+                    end
                     self.moonSettingWhite = nil
                 end)
+            end
+        end
+    end
+
+    local function lockWhiteByNames(names, size, flags)
+        for _, name in ipairs(names) do
+            local obj = _G[name]
+            if obj then LockWhiteLunarFont(obj, size, flags) end
+        end
+    end
+
+    local function lockContainerFontStrings(container, defaultFlags)
+        if not container or not container.GetRegions then return end
+        for _, region in ipairs({ container:GetRegions() }) do
+            if region:IsObjectType("FontString") and not region.moonWhiteHooked then
+                local _, sz, fl = region:GetFont()
+                local isHeader = (sz and sz >= 14) or (fl and string.find(fl, "OUTLINE"))
+                LockWhiteLunarFont(region, nil, isHeader and "OUTLINE" or (defaultFlags or ""))
             end
         end
     end
@@ -1085,20 +1107,37 @@ local function StyleAllPanels()
             if QuestInfoRewardsFrame.ItemChooseText then LockWhiteLunarFont(QuestInfoRewardsFrame.ItemChooseText, 12, "") end
             if QuestInfoRewardsFrame.ItemReceiveText then LockWhiteLunarFont(QuestInfoRewardsFrame.ItemReceiveText, 12, "") end
             if QuestInfoRewardsFrame.PlayerTitleText then LockWhiteLunarFont(QuestInfoRewardsFrame.PlayerTitleText, 12, "") end
+            if QuestInfoRewardsFrame.TitleFrame and QuestInfoRewardsFrame.TitleFrame.Name then LockWhiteLunarFont(QuestInfoRewardsFrame.TitleFrame.Name, 12, "") end
+            if QuestInfoRewardsFrame.SkillPointFrame then
+                if QuestInfoRewardsFrame.SkillPointFrame.Name then LockWhiteLunarFont(QuestInfoRewardsFrame.SkillPointFrame.Name, 12, "") end
+                if QuestInfoRewardsFrame.SkillPointFrame.ValueText then LockWhiteLunarFont(QuestInfoRewardsFrame.SkillPointFrame.ValueText, 12, "") end
+            end
+            if QuestInfoRewardsFrame.HonorFrame and QuestInfoRewardsFrame.HonorFrame.Name then LockWhiteLunarFont(QuestInfoRewardsFrame.HonorFrame.Name, 12, "") end
+            if QuestInfoRewardsFrame.QuestSessionBonusReward and QuestInfoRewardsFrame.QuestSessionBonusReward.Header then
+                LockWhiteLunarFont(QuestInfoRewardsFrame.QuestSessionBonusReward.Header, 12, "OUTLINE")
+            end
+            if QuestInfoRewardsFrame.spellHeaderPool and QuestInfoRewardsFrame.spellHeaderPool.EnumerateActive then
+                for header in QuestInfoRewardsFrame.spellHeaderPool:EnumerateActive() do
+                    LockWhiteLunarFont(header, 12, "")
+                end
+            end
+            lockContainerFontStrings(QuestInfoRewardsFrame, "")
         end
-        if QuestInfoXPFrame and QuestInfoXPFrame.ReceiveText then LockWhiteLunarFont(QuestInfoXPFrame.ReceiveText, 12, "") end
-        if QuestInfoDescriptionText then LockWhiteLunarFont(QuestInfoDescriptionText, nil, "") end
-        if QuestInfoObjectivesText then LockWhiteLunarFont(QuestInfoObjectivesText, nil, "") end
-        if QuestInfoRewardText then LockWhiteLunarFont(QuestInfoRewardText, nil, "") end
-        if QuestInfoGroupSize then LockWhiteLunarFont(QuestInfoGroupSize, nil, "") end
-        if QuestInfoQuestType then LockWhiteLunarFont(QuestInfoQuestType, nil, "") end
-        if QuestInfoSpecialObjectivesText then LockWhiteLunarFont(QuestInfoSpecialObjectivesText, nil, "") end
-        if QuestInfoRequiredMoneyText then LockWhiteLunarFont(QuestInfoRequiredMoneyText, nil, "") end
-        if QuestInfoSpellObjectiveLearnLabel then LockWhiteLunarFont(QuestInfoSpellObjectiveLearnLabel, nil, "") end
+        if QuestInfoXPFrame then
+            if QuestInfoXPFrame.ReceiveText then LockWhiteLunarFont(QuestInfoXPFrame.ReceiveText, 12, "") end
+            if QuestInfoXPFrame.ValueText then LockWhiteLunarFont(QuestInfoXPFrame.ValueText, 12, "") end
+        end
+        lockWhiteByNames({
+            "QuestInfoDescriptionText", "QuestInfoObjectivesText", "QuestInfoRewardText",
+            "QuestInfoGroupSize", "QuestInfoQuestType", "QuestInfoSpecialObjectivesText",
+            "QuestInfoRequiredMoneyText", "QuestInfoSpellObjectiveLearnLabel",
+            "QuestInfoAccountCompletedNotice", "QuestInfoTimerText"
+        }, nil, "")
         for i = 1, 20 do
             local obj = _G["QuestInfoObjective" .. i]
             if obj then LockWhiteLunarFont(obj, nil, "") end
         end
+        lockContainerFontStrings(QuestInfoFrame, "")
     end
 
     StyleMapQuestLog()
@@ -1179,15 +1218,14 @@ local function StyleAllPanels()
     local function StyleGossipAndQuestFrames()
         if GossipFrame then
             HookAndSkinPanel(GossipFrame, 0.94, false)
-            for _, sub in ipairs({ GossipFrame, GossipFrame.Inset, GossipFrame.GreetingPanel, GossipFrame.GreetingPanel and GossipFrame.GreetingPanel.ScrollBox, GossipGreetingScrollFrame, GossipFrameGreetingPanel }) do
-                tintParchmentBlue(sub)
-            end
-            for _, fs in ipairs({ GossipFrameNpcNameText, GossipGreetingText }) do
-                if fs then LockWhiteLunarFont(fs, nil, "") end
-            end
-            for _, hdr in ipairs({ CurrentQuestsText, AvailableQuestsText }) do
-                if hdr then LockWhiteLunarFont(hdr, nil, "OUTLINE") end
-            end
+            tintParchmentBlue(GossipFrame)
+            tintParchmentBlue(GossipFrame.Inset)
+            tintParchmentBlue(GossipFrame.GreetingPanel)
+            tintParchmentBlue(GossipFrame.GreetingPanel and GossipFrame.GreetingPanel.ScrollBox)
+            tintParchmentBlue(GossipGreetingScrollFrame)
+            tintParchmentBlue(GossipFrameGreetingPanel)
+            lockWhiteByNames({ "GossipFrameNpcNameText", "GossipGreetingText" }, nil, "")
+            lockWhiteByNames({ "CurrentQuestsText", "AvailableQuestsText" }, nil, "OUTLINE")
             for i = 1, 32 do
                 local btn = _G["GossipTitleButton" .. i]
                 if btn then
@@ -1237,14 +1275,40 @@ local function StyleAllPanels()
 
         if QuestFrame then
             HookAndSkinPanel(QuestFrame, 0.94, false)
-            for _, sub in ipairs({ QuestFrame, QuestFrame.Inset, QuestFrameDetailPanel, QuestFrameGreetingPanel, QuestFrameProgressPanel, QuestFrameRewardPanel, QuestDetailScrollFrame, QuestGreetingScrollFrame, QuestProgressScrollFrame, QuestRewardScrollFrame, QuestLogPopupDetailFrame, QuestLogDetailScrollFrame }) do
-                tintParchmentBlue(sub)
+            tintParchmentBlue(QuestFrame)
+            tintParchmentBlue(QuestFrame.Inset)
+            for _, panelName in ipairs({
+                "QuestFrameDetailPanel", "QuestFrameGreetingPanel", "QuestFrameProgressPanel",
+                "QuestFrameRewardPanel", "QuestDetailScrollFrame", "QuestGreetingScrollFrame",
+                "QuestProgressScrollFrame", "QuestRewardScrollFrame", "QuestLogPopupDetailFrame",
+                "QuestLogDetailScrollFrame", "QuestLogFrame", "QuestLogDetailFrame"
+            }) do
+                tintParchmentBlue(_G[panelName])
             end
-            for _, fs in ipairs({ QuestFrameNpcNameText, GreetingText, QuestProgressTitleText, QuestProgressText, QuestProgressRequiredItemsText, QuestProgressRequiredMoneyText }) do
-                if fs then LockWhiteLunarFont(fs, nil, "") end
-            end
-            for _, hdr in ipairs({ CurrentQuestsText, AvailableQuestsText }) do
-                if hdr then LockWhiteLunarFont(hdr, nil, "OUTLINE") end
+            lockWhiteByNames({
+                "QuestProgressTitleText", "QuestProgressRequiredItemsText",
+                "CurrentQuestsText", "AvailableQuestsText",
+                "QuestTitleText", "QuestDetailRewardTitleText",
+                "QuestRewardTitleText", "QuestRewardRewardTitleText",
+                "QuestLogTitleText", "QuestLogQuestTitle",
+                "QuestLogDescriptionTitle", "QuestLogRewardTitleText"
+            }, nil, "OUTLINE")
+            lockWhiteByNames({
+                "QuestFrameNpcNameText", "GreetingText",
+                "QuestProgressText", "QuestProgressRequiredMoneyText",
+                "QuestDescription", "QuestObjectiveText",
+                "QuestDetailItemReceiveText", "QuestDetailItemChooseText",
+                "QuestDetailSpellLearnText", "QuestDetailXPText", "QuestDetailPlayerTitleText",
+                "QuestRewardText", "QuestRewardItemChooseText", "QuestRewardItemReceiveText",
+                "QuestRewardSpellLearnText", "QuestRewardPlayerTitleText", "QuestRewardXPText",
+                "QuestLogObjectivesText", "QuestLogQuestDescription",
+                "QuestLogItemChooseText", "QuestLogItemReceiveText",
+                "QuestLogPlayerTitleText", "QuestLogRequiredMoneyText",
+                "QuestLogSpellLearnText", "QuestLogNoQuestsText"
+            }, nil, "")
+            for i = 1, 20 do
+                local obj = _G["QuestLogObjective" .. i]
+                if obj then LockWhiteLunarFont(obj, nil, "") end
             end
             for i = 1, 32 do
                 local btn = _G["QuestTitleButton" .. i]
@@ -1252,6 +1316,15 @@ local function StyleAllPanels()
                     local fs = (btn.GetFontString and btn:GetFontString()) or _G["QuestTitleButton" .. i .. "Text"]
                     if fs then LockWhiteLunarFont(fs, nil, "") end
                 end
+            end
+            for _, containerName in ipairs({
+                "QuestFrameProgressPanel", "QuestProgressScrollChildFrame",
+                "QuestFrameDetailPanel", "QuestDetailScrollChildFrame",
+                "QuestFrameRewardPanel", "QuestRewardScrollChildFrame",
+                "QuestFrameGreetingPanel", "QuestLogDetailScrollChildFrame",
+                "QuestLogPopupDetailFrame"
+            }) do
+                lockContainerFontStrings(_G[containerName], "")
             end
             if QuestGreetingScrollChildFrame then
                 styleGossipOrQuestChild(QuestGreetingScrollChildFrame)
@@ -1279,7 +1352,22 @@ local function StyleAllPanels()
                     end
                 end
                 QuestFrame:HookScript("OnShow", deferredQuest)
-                for _, fnName in ipairs({ "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow", "QuestFrameProgressPanel_OnShow", "QuestFrameRewardPanel_OnShow" }) do
+                for _, panelName in ipairs({
+                    "QuestFrameGreetingPanel", "QuestFrameDetailPanel",
+                    "QuestFrameProgressPanel", "QuestFrameRewardPanel",
+                    "QuestLogPopupDetailFrame", "QuestLogDetailFrame"
+                }) do
+                    local pnl = _G[panelName]
+                    if pnl and pnl.HookScript and not pnl.moonQuestPanelShowHooked then
+                        pnl.moonQuestPanelShowHooked = true
+                        pnl:HookScript("OnShow", deferredQuest)
+                    end
+                end
+                for _, fnName in ipairs({
+                    "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow",
+                    "QuestFrameProgressPanel_OnShow", "QuestFrameRewardPanel_OnShow",
+                    "QuestFrameItems_Update"
+                }) do
                     if _G[fnName] then hooksecurefunc(fnName, deferredQuest) end
                 end
             end
@@ -1303,13 +1391,14 @@ local function StyleAllPanels()
         for i = 1, 4 do HookAndSkinPanel(_G["SecondaryProfession" .. i], 0.90, false) end
     end
 
-    for _, frm in ipairs({
-        CharacterFrame, SpellBookFrame, PlayerSpellsFrame, ClassTalentFrame, PlayerTalentFrame,
-        QuestLogPopupDetailFrame, TradeSkillFrame, FriendsFrame, GuildFrame, CommunitiesFrame,
-        MailFrame, OpenMailFrame, MerchantFrame, AuctionHouseFrame, AuctionFrame, AchievementFrame,
-        CalendarFrame, PVEFrame, LFDParentFrame, GossipFrame, QuestFrame, LootFrame,
-        GameMenuFrame, SettingsPanel, InterfaceOptionsFrame
-    }) do HookAndSkinPanel(frm, 0.94, false) end
+    for _, frmName in ipairs({
+        "CharacterFrame", "SpellBookFrame", "PlayerSpellsFrame", "ClassTalentFrame", "PlayerTalentFrame",
+        "QuestLogFrame", "QuestLogDetailFrame", "QuestLogPopupDetailFrame", "TradeSkillFrame",
+        "FriendsFrame", "GuildFrame", "CommunitiesFrame", "MailFrame", "OpenMailFrame",
+        "MerchantFrame", "AuctionHouseFrame", "AuctionFrame", "AchievementFrame",
+        "CalendarFrame", "PVEFrame", "LFDParentFrame", "GossipFrame", "QuestFrame", "LootFrame",
+        "GameMenuFrame", "SettingsPanel", "InterfaceOptionsFrame"
+    }) do HookAndSkinPanel(_G[frmName], 0.94, false) end
 
     local function StyleSpellBookText()
         local function styleItem(item)
