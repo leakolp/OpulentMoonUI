@@ -850,6 +850,33 @@ local function ApplyBagnonMoonSkin(bf)
     if bf.NineSlice then OM.TintAllTexturesRecursive(bf.NineSlice, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1) end
     if bf.Bg then OM.DesaturateAndTint(bf.Bg, 0.03, 0.14, 0.34, 0.94) end
 
+    if bf.skin and type(bf.skin) == "table" then
+        local sk = bf.skin
+        if sk.SetBorderColor then sk:SetBorderColor(M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1.0) end
+        if sk.borderColor then pcall(sk, "borderColor", M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1.0) end
+        if sk.SetCenterColor then sk:SetCenterColor(0.03, 0.14, 0.34, 0.94) end
+        if sk.centerColor then pcall(sk, "centerColor", 0.03, 0.14, 0.34, 0.94) end
+        if sk.Center and sk.Center.SetVertexColor then sk.Center:SetVertexColor(0.03, 0.14, 0.34, 0.94) end
+        if sk.NineSlice then
+            OM.TintAllTexturesRecursive(sk.NineSlice, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
+            if sk.NineSlice.SetCenterColor then sk.NineSlice:SetCenterColor(0.03, 0.14, 0.34, 0.94) end
+            if sk.NineSlice.Center and sk.NineSlice.Center.SetVertexColor then
+                sk.NineSlice.Center:SetVertexColor(0.03, 0.14, 0.34, 0.94)
+            end
+        end
+        if sk.Bg then OM.DesaturateAndTint(sk.Bg, 0.04, 0.16, 0.38, 0.94) end
+        if sk.Background then OM.DesaturateAndTint(sk.Background, 0.04, 0.16, 0.38, 0.94) end
+        if sk.CreateTexture and not sk.moonStars then
+            local stars = sk:CreateTexture(nil, "ARTWORK", nil, -6)
+            stars:SetTexture("Interface\\Cooldown\\star4")
+            stars:SetBlendMode("ADD")
+            stars:SetPoint("TOPLEFT", sk, "TOPLEFT", 4, -4)
+            stars:SetPoint("BOTTOMRIGHT", sk, "BOTTOMRIGHT", -4, 4)
+            stars:SetVertexColor(0.36, 0.84, 1.0, 0.18)
+            sk.moonStars = stars
+        end
+    end
+
     if bf.Title then
         local titleFS = (bf.Title.GetFontString and bf.Title:GetFontString()) or bf.Title.Text
         if titleFS then OM.StyleLunarHeader(titleFS, 13, false) end
@@ -875,14 +902,18 @@ local function ApplyBagnonMoonSkin(bf)
     if not bf.moonHooked then
         bf.moonHooked = true
         bf:HookScript("OnShow", function(self) ApplyBagnonMoonSkin(self) end)
+        if type(bf.UpdateVisuals) == "function" then
+            hooksecurefunc(bf, "UpdateVisuals", function(self) ApplyBagnonMoonSkin(self) end)
+        end
     end
 end
 
 local function StyleBagnonAll()
-    if not OM.CheckAddOnLoaded("Bagnon") then return end
+    if not OM.CheckAddOnLoaded("Bagnon") and not _G["Bagnon"] then return end
 
     local bagnonNames = {
         "BagnonInventory1", "BagnonBank1", "BagnonGuild1", "BagnonVoid1",
+        "BagnonInventoryFrame1", "BagnonBankFrame1", "BagnonGuildFrame1", "BagnonVoidFrame1",
         "BagnonFrameinventory", "BagnonFramebank", "BagnonFrameguildbank", "BagnonFramekeys", "BagnonFramevoid"
     }
     for _, fname in ipairs(bagnonNames) do
@@ -891,21 +922,46 @@ local function StyleBagnonAll()
 
     if Bagnon and Bagnon.Frames then
         if type(Bagnon.Frames.Iterate) == "function" then
-            for _, frame in Bagnon.Frames:Iterate() do ApplyBagnonMoonSkin(frame) end
+            for _, frame in Bagnon.Frames:Iterate() do
+                if type(frame) == "table" and frame.CreateTexture then
+                    ApplyBagnonMoonSkin(frame)
+                end
+            end
         elseif type(Bagnon.Frames.Get) == "function" then
-            for _, id in ipairs({ "inventory", "bank", "guildbank", "keys", "vault" }) do
+            for _, id in ipairs({ "inventory", "bank", "guild", "guildbank", "keys", "vault" }) do
                 local frm = Bagnon.Frames:Get(id)
-                if frm then ApplyBagnonMoonSkin(frm) end
+                if type(frm) == "table" and frm.CreateTexture then
+                    ApplyBagnonMoonSkin(frm)
+                end
+            end
+        end
+        if not Bagnon.Frames.moonHooksInstalled then
+            Bagnon.Frames.moonHooksInstalled = true
+            local function refreshAllBagnon()
+                StyleBagnonAll()
+                if C_Timer and C_Timer.After then C_Timer.After(0, StyleBagnonAll) end
+            end
+            for _, fnName in ipairs({ "New", "Show" }) do
+                if type(Bagnon.Frames[fnName]) == "function" then
+                    hooksecurefunc(Bagnon.Frames, fnName, refreshAllBagnon)
+                end
             end
         end
     end
 
-    if Bagnon and Bagnon.Frame and Bagnon.Frame.New and not Bagnon.Frame.moonNewHooked then
-        Bagnon.Frame.moonNewHooked = true
-        hooksecurefunc(Bagnon.Frame, "New", function(_, id)
-            local frm = _G["BagnonFrame" .. tostring(id)] or (Bagnon.Frames and Bagnon.Frames.Get and Bagnon.Frames:Get(id))
-            if frm then ApplyBagnonMoonSkin(frm) end
-        end)
+    if Bagnon and Bagnon.Frame and not Bagnon.Frame.moonClassHooked then
+        Bagnon.Frame.moonClassHooked = true
+        if type(Bagnon.Frame.UpdateVisuals) == "function" then
+            hooksecurefunc(Bagnon.Frame, "UpdateVisuals", function(self) ApplyBagnonMoonSkin(self) end)
+        end
+        if type(Bagnon.Frame.OnShow) == "function" then
+            hooksecurefunc(Bagnon.Frame, "OnShow", function(self) ApplyBagnonMoonSkin(self) end)
+        end
+        if type(Bagnon.Frame.New) == "function" then
+            hooksecurefunc(Bagnon.Frame, "New", function()
+                if C_Timer and C_Timer.After then C_Timer.After(0, StyleBagnonAll) else StyleBagnonAll() end
+            end)
+        end
     end
 
     for i = 1, 400 do
@@ -964,6 +1020,29 @@ local function StyleAllPanels()
     local function LockWhiteLunarFont(fs, size, flags)
         if not fs or not fs.SetTextColor then return end
         local activeFont = OM.GetActiveFont()
+        if fs.IsObjectType and fs:IsObjectType("SimpleHTML") then
+            for _, tag in ipairs({ "P", "H1", "H2", "H3" }) do
+                local ok, _, curSize, curFlags = pcall(fs.GetFont, fs, tag)
+                local sz = size or (ok and curSize) or 12
+                local fl = (flags ~= nil) and flags or ((ok and curFlags) or "")
+                pcall(fs.SetFont, fs, tag, activeFont, sz, fl)
+                pcall(fs.SetTextColor, fs, tag, 1, 1, 1)
+                if fs.SetShadowOffset then pcall(fs.SetShadowOffset, fs, tag, 1, -1) end
+                if fs.SetShadowColor then pcall(fs.SetShadowColor, fs, tag, 0, 0, 0, 0.9) end
+            end
+            if not fs.moonWhiteHooked then
+                fs.moonWhiteHooked = true
+                hooksecurefunc(fs, "SetTextColor", function(self, tag, r, g, b)
+                    if self.moonSettingWhite then return end
+                    if type(tag) == "string" and (r ~= 1 or g ~= 1 or b ~= 1) then
+                        self.moonSettingWhite = true
+                        pcall(self.SetTextColor, self, tag, 1, 1, 1)
+                        self.moonSettingWhite = nil
+                    end
+                end)
+            end
+            return
+        end
         local _, curSize, curFlags = fs:GetFont()
         fs.moonWhiteSize = size or curSize or 12
         fs.moonWhiteFlags = (flags ~= nil) and flags or (curFlags or "")
@@ -1152,25 +1231,33 @@ local function StyleAllPanels()
         hooksecurefunc("QuestInfo_Display", StyleMapQuestLog)
     end
 
-    local function tintParchmentBlue(frame)
+    local function tintParchmentBlue(frame, r, g, b)
         if not frame then return end
+        local tr, tg, tb = r or 0.52, g or 0.84, b or 1.0
         if frame.NineSlice then
             OM.TintAllTexturesRecursive(frame.NineSlice, M.CELESTIAL[1], M.CELESTIAL[2], M.CELESTIAL[3], 1)
         end
-        for _, key in ipairs({ "Bg", "Background", "Material", "Parchment", "DetailBG", "TopLeft", "TopRight", "BottomLeft", "BottomRight", "MaterialTopLeft", "MaterialTopRight", "MaterialBottomLeft", "MaterialBottomRight" }) do
+        for _, key in ipairs({
+            "Bg", "Background", "ScrollBackground", "Material", "Parchment", "DetailBG",
+            "TopLeft", "TopRight", "BottomLeft", "BottomRight",
+            "MaterialTopLeft", "MaterialTopRight", "MaterialBottomLeft", "MaterialBottomRight",
+            "StationeryBackgroundLeft", "StationeryBackgroundRight"
+        }) do
             if frame[key] and frame[key].IsObjectType and frame[key]:IsObjectType("Texture") then
-                OM.DesaturateAndTint(frame[key], 0.52, 0.84, 1.0)
+                OM.DesaturateAndTint(frame[key], tr, tg, tb)
             end
         end
         if frame.GetRegions then
             for _, region in ipairs({ frame:GetRegions() }) do
-                if region:IsObjectType("Texture") then
+                if region:IsObjectType("Texture") and (not region.GetBlendMode or region:GetBlendMode() ~= "ADD") then
                     local tname = region:GetName() or ""
                     if not string.find(tname, "Portrait") and not string.find(tname, "Icon") and not string.find(tname, "Thumb") then
                         local layer = region:GetDrawLayer()
                         local w, h = region:GetSize()
-                        if layer == "BACKGROUND" or layer == "BORDER" or (w and h and (w > 120 or h > 120)) or string.find(tname, "Material") or string.find(tname, "Bg") or string.find(tname, "Parchment") then
-                            OM.DesaturateAndTint(region, 0.52, 0.84, 1.0)
+                        local texPath = region.GetTexture and region:GetTexture()
+                        local isStationeryTex = (type(texPath) == "string") and (string.find(texPath, "Stationery") or string.find(texPath, "Parchment"))
+                        if layer == "BACKGROUND" or layer == "BORDER" or (w and h and (w > 120 or h > 120)) or string.find(tname, "Material") or string.find(tname, "Bg") or string.find(tname, "Parchment") or string.find(tname, "Stationery") or isStationeryTex then
+                            OM.DesaturateAndTint(region, tr, tg, tb)
                         end
                     end
                 end
@@ -1374,6 +1461,204 @@ local function StyleAllPanels()
         end
     end
     StyleGossipAndQuestFrames()
+
+    local function StyleMailFrames()
+        if MailFrame then HookAndSkinPanel(MailFrame, 0.94, false) end
+        if OpenMailFrame then HookAndSkinPanel(OpenMailFrame, 0.94, false) end
+
+        for _, frameName in ipairs({
+            "InboxFrame", "SendMailFrame", "SendMailScrollFrame", "SendMailScrollChildFrame",
+            "SendMailMoneyInset", "OpenMailScrollFrame", "OpenMailScrollChildFrame"
+        }) do
+            local frm = _G[frameName]
+            if frm then
+                tintParchmentBlue(frm, 0.20, 0.48, 0.84)
+                if frm.Inset then tintParchmentBlue(frm.Inset, 0.20, 0.48, 0.84) end
+            end
+        end
+
+        for i = 1, 7 do
+            local mailItem = _G["MailItem" .. i]
+            if mailItem then
+                tintParchmentBlue(mailItem, 0.20, 0.48, 0.84)
+                lockContainerFontStrings(mailItem, "")
+            end
+            local itemBtn = _G["MailItem" .. i .. "Button"]
+            if itemBtn and itemBtn.GetRegions then
+                for _, region in ipairs({ itemBtn:GetRegions() }) do
+                    if region:IsObjectType("Texture") and (not region.GetBlendMode or region:GetBlendMode() ~= "ADD") then
+                        local tname = region:GetName() or ""
+                        local layer = region:GetDrawLayer()
+                        if region ~= itemBtn.icon and region ~= itemBtn.Icon and not string.find(tname, "Icon") and (layer == "BACKGROUND" or layer == "BORDER" or string.find(tname, "Slot")) then
+                            OM.DesaturateAndTint(region, 0.20, 0.48, 0.84)
+                        end
+                    end
+                end
+            end
+        end
+
+        for _, parentName in ipairs({ "MailFrame", "OpenMailFrame" }) do
+            local parentFrame = _G[parentName]
+            if parentFrame and parentFrame.GetRegions then
+                for _, key in ipairs({ "StationeryBackgroundLeft", "StationeryBackgroundRight" }) do
+                    if parentFrame[key] and parentFrame[key].IsObjectType and parentFrame[key]:IsObjectType("Texture") then
+                        OM.DesaturateAndTint(parentFrame[key], 0.20, 0.48, 0.84)
+                    end
+                end
+                for _, region in ipairs({ parentFrame:GetRegions() }) do
+                    if region:IsObjectType("Texture") and (not region.GetBlendMode or region:GetBlendMode() ~= "ADD") then
+                        local tname = region:GetName() or ""
+                        local texPath = region.GetTexture and region:GetTexture()
+                        if string.find(tname, "Stationery") or string.find(tname, "Parchment") or (type(texPath) == "string" and (string.find(texPath, "Stationery") or string.find(texPath, "Parchment"))) then
+                            OM.DesaturateAndTint(region, 0.20, 0.48, 0.84)
+                        end
+                    end
+                end
+            end
+        end
+
+        for _, texName in ipairs({
+            "StationeryBackgroundLeft", "StationeryBackgroundRight",
+            "SendMailStationeryBackgroundLeft", "SendMailStationeryBackgroundRight",
+            "OpenMailStationeryBackgroundLeft", "OpenMailStationeryBackgroundRight",
+            "MailStationeryBackgroundLeft", "MailStationeryBackgroundRight",
+            "InboxFrameBg", "SendMailBackground", "SendMailMoneyBg"
+        }) do
+            local tex = _G[texName]
+            if tex and tex.IsObjectType and tex:IsObjectType("Texture") then
+                OM.DesaturateAndTint(tex, 0.20, 0.48, 0.84)
+            end
+        end
+
+        lockWhiteByNames({
+            "InboxTitleText",
+            "InboxTooMuchMail",
+            "SendMailBodyEditBox",
+            "OpenMailBodyText",
+            "OpenMailAttachmentText",
+            "OpenMailInvoiceText",
+            "OpenMailInvoiceBuyLabel",
+            "OpenMailInvoicePurchaser",
+            "OpenMailInvoiceItemLabel",
+            "OpenMailInvoiceAmountReceived",
+            "OpenMailInvoiceSalePrice",
+            "OpenMailInvoiceDeposit",
+            "OpenMailInvoiceHouseCut",
+            "OpenMailInvoiceIsCOD",
+            "OpenMailInvoiceNotYetSent",
+            "OpenMailInvoiceMoneyDelay"
+        }, nil, "")
+        for i = 1, 7 do
+            lockWhiteByNames({
+                "MailItem" .. i .. "Sender",
+                "MailItem" .. i .. "Subject",
+                "MailItem" .. i .. "ExpireTime"
+            }, nil, "")
+        end
+        lockContainerFontStrings(InboxFrame, "")
+        lockContainerFontStrings(SendMailScrollChildFrame, "")
+        lockContainerFontStrings(OpenMailScrollChildFrame, "")
+
+        if MailFrame and not MailFrame.moonMailHooked then
+            MailFrame.moonMailHooked = true
+            local function deferredMail()
+                StyleMailFrames()
+                if C_Timer and C_Timer.After then C_Timer.After(0, StyleMailFrames) end
+            end
+            for _, panelName in ipairs({ "MailFrame", "InboxFrame", "SendMailFrame", "OpenMailFrame" }) do
+                local pnl = _G[panelName]
+                if pnl and pnl.HookScript and not pnl.moonMailShowHooked then
+                    pnl.moonMailShowHooked = true
+                    pnl:HookScript("OnShow", deferredMail)
+                end
+            end
+            for i = 1, 2 do
+                local tab = _G["MailFrameTab" .. i]
+                if tab and tab.HookScript and not tab.moonMailTabHooked then
+                    tab.moonMailTabHooked = true
+                    tab:HookScript("OnClick", deferredMail)
+                end
+            end
+            for _, fnName in ipairs({
+                "SendMailFrame_Update", "OpenMail_Update",
+                "MailFrameTab_OnClick", "InboxFrame_Update", "OpenMail_Reply"
+            }) do
+                if _G[fnName] then hooksecurefunc(fnName, deferredMail) end
+            end
+        end
+    end
+    StyleMailFrames()
+
+    local function StylePetitionAndGuildFrames()
+        if PetitionFrame then HookAndSkinPanel(PetitionFrame, 0.94, false) end
+        if GuildRegistrarFrame then HookAndSkinPanel(GuildRegistrarFrame, 0.94, false) end
+
+        for _, frameName in ipairs({
+            "PetitionFrame", "GuildRegistrarFrame",
+            "GuildRegistrarGreetingFrame", "GuildRegistrarPurchaseFrame"
+        }) do
+            local frm = _G[frameName]
+            if frm then
+                tintParchmentBlue(frm, 0.20, 0.48, 0.84)
+                if frm.Inset then tintParchmentBlue(frm.Inset, 0.20, 0.48, 0.84) end
+            end
+        end
+
+        lockWhiteByNames({
+            "PetitionFrameCharterTitle",
+            "PetitionFrameMasterTitle",
+            "PetitionFrameMemberTitle",
+            "AvailableServicesText"
+        }, nil, "OUTLINE")
+        lockWhiteByNames({
+            "PetitionFrameNpcNameText",
+            "PetitionFrameCharterName",
+            "PetitionFrameMasterName",
+            "PetitionFrameInstructions",
+            "GuildRegistrarFrameNpcNameText",
+            "GuildRegistrarGreetingText",
+            "GuildRegistrarPurchaseText"
+        }, nil, "")
+        for i = 1, 10 do
+            local memberFS = _G["PetitionFrameMemberName" .. i]
+            if memberFS then LockWhiteLunarFont(memberFS, nil, "") end
+        end
+        for i = 1, 4 do
+            local btn = _G["GuildRegistrarButton" .. i]
+            if btn then
+                local fs = (btn.GetFontString and btn:GetFontString()) or _G["GuildRegistrarButton" .. i .. "Text"]
+                if fs then LockWhiteLunarFont(fs, nil, "") end
+            end
+        end
+        for _, containerName in ipairs({
+            "PetitionFrame", "GuildRegistrarFrame",
+            "GuildRegistrarGreetingFrame", "GuildRegistrarPurchaseFrame"
+        }) do
+            lockContainerFontStrings(_G[containerName], "")
+        end
+
+        local function deferredPetition()
+            StylePetitionAndGuildFrames()
+            if C_Timer and C_Timer.After then C_Timer.After(0, StylePetitionAndGuildFrames) end
+        end
+        for _, panelName in ipairs({
+            "PetitionFrame", "GuildRegistrarFrame",
+            "GuildRegistrarGreetingFrame", "GuildRegistrarPurchaseFrame"
+        }) do
+            local pnl = _G[panelName]
+            if pnl and pnl.HookScript and not pnl.moonPetitionShowHooked then
+                pnl.moonPetitionShowHooked = true
+                pnl:HookScript("OnShow", deferredPetition)
+            end
+        end
+        if not OM.petitionHooksInstalled then
+            OM.petitionHooksInstalled = true
+            for _, fnName in ipairs({ "PetitionFrame_Update", "GuildRegistrar_Update" }) do
+                if _G[fnName] then hooksecurefunc(fnName, deferredPetition) end
+            end
+        end
+    end
+    StylePetitionAndGuildFrames()
 
     if ProfessionsFrame then
         HookAndSkinPanel(ProfessionsFrame, 0.94, false)
